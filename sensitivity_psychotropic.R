@@ -49,17 +49,17 @@ nonadj_models_psychotropic <- NorPD_UiN_analysis_dep_imp %>%
          avg_predictions = map(.x = cox_longi_model, .y = data,
                                ~ avg_predictions(.x, 
                                                  wts = .y$nonresp_weights,
-                                                 type = "risk", # hazard rate
+                                                 type = "lp", # log-HR
                                                  variables = list(loneliness_2 = c(0,1), loneliness_3 = c(0,1), loneliness_4 = c(0,1)), 
                                                  by = c("loneliness_2", "loneliness_3","loneliness_4"))),
          avg_comp_all = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b8/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                             ~ hypotheses(.x, hypothesis =  "b8-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_t3 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b2/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                            ~ hypotheses(.x, hypothesis =  "b2-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_t2 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b3/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                            ~ hypotheses(.x, hypothesis =  "b3-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_t1 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b5/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights))) 
+                            ~ hypotheses(.x, hypothesis =  "b5-b1 = 0", wts = .y$nonresp_weights))) 
 
 nonadj_results_psychotropic <- select(nonadj_models_psychotropic, starts_with("avg_comp")) %>% 
   pivot_longer(cols = avg_comp_all:avg_comp_t1, names_to = "effect", values_to = "contrasts") %>% 
@@ -68,6 +68,7 @@ nonadj_results_psychotropic <- select(nonadj_models_psychotropic, starts_with("a
   mutate(contrasts = map(.x = data, 
                          ~ summary(mice::pool(.x$contrasts), conf.int = TRUE))) %>% # pooling according to Rubin's rules
   select(contrasts) %>% unnest() %>% 
+  mutate(across(c(estimate, `2.5 %`, `97.5 %`), exp)) %>%
   select(outcome, measure, estimate, `2.5 %`, `97.5 %`) 
 
 
@@ -94,18 +95,18 @@ adj_models_psychotropic <- unnest(weighted_dataset, data) %>%
                                              data = .x, weightit = .y, weights = .x$nonresp_weights)),
          avg_predictions = map(.x = longi_model, .y = data,
                                ~ avg_predictions(.x, 
-                                                 type = "risk",
+                                                 type = "lp", # log-HR
                                                  vcov = "HC0", 
                                                  variables = list(loneliness_2 = c(0,1), loneliness_3 = c(0,1), loneliness_4 = c(0,1)), 
                                                  by = c("loneliness_2", "loneliness_3","loneliness_4"))),
          avg_comp_all = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b8/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                             ~ hypotheses(.x, hypothesis =  "b8-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_t3 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b2/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                            ~ hypotheses(.x, hypothesis =  "b2-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_t2 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b3/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                            ~ hypotheses(.x, hypothesis =  "b3-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_t1 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b5/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)))
+                            ~ hypotheses(.x, hypothesis =  "b5-b1 = 0", wts = .y$nonresp_weights)))
 
 MSM_results_psychotropic <- select(adj_models_psychotropic, starts_with("avg_comp")) %>%
   pivot_longer(cols = avg_comp_all:avg_comp_t1, names_to = "effect", values_to = "contrasts") %>% 
@@ -114,6 +115,7 @@ MSM_results_psychotropic <- select(adj_models_psychotropic, starts_with("avg_com
   mutate(contrasts = map(.x = data, 
                          ~ summary(mice::pool(.x$contrasts), conf.int = TRUE))) %>% # pooling according to Rubin's rules
   select(contrasts) %>% unnest() %>% 
+  mutate(across(c(estimate, `2.5 %`, `97.5 %`), exp)) %>%
   select(measure, outcome, estimate, `2.5 %`, `97.5 %`)
 
 
@@ -147,6 +149,7 @@ plot_combined_antidepress <- results_combined_antidepressants %>%
   theme_minimal() +
   geom_vline(xintercept = 1, linetype = "dashed") +
   guides(color = guide_legend(reverse = TRUE)) +
+  scale_x_continuous(trans = "log", breaks = c((1, 1.5, 2, 2.5))) +
   theme(strip.text = element_text(face = "bold", size = 14, family = "Times"),
         axis.text.y = element_text(size = 14, family = "Times", color = "black"),
         legend.text = element_text(size = 14, family = "Times", color = "black"),
