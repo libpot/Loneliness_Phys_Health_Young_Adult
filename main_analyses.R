@@ -115,7 +115,7 @@ nonadj_models_chronic <- NorPD_UiN_analysis_imp %>%
          avg_predictions = map2(.x = cox_longi_model, .y = data,
                                ~ avg_predictions(.x, 
                                                  wts = .y$nonresp_weights,
-                                                 type = "risk", # hazard rate
+                                                 type = "lp", # log-HR
                                                  variables = list(loneliness_2 = c(0,1), loneliness_3 = c(0,1), loneliness_4 = c(0,1)), 
                                                  by = c("loneliness_2", "loneliness_3","loneliness_4"))),
          t1_model = map(.x = data,
@@ -125,19 +125,19 @@ nonadj_models_chronic <- NorPD_UiN_analysis_imp %>%
          t3_model = map(.x = data,
                         ~ coxph(Surv(time, event) ~ loneliness_4, robust = T, data = .x, weights = .x$nonresp_weights)), 
          avg_comp_all = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b8/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  # 1,1,1 vs 0,0,0
+                            ~ hypotheses(.x, hypothesis =  "b8/b1 = 0", wts = .y$nonresp_weights)),  # 1,1,1 vs 0,0,0
          avg_comp_te_t1 = map(.x = t1_model, .y = data,
-                           ~ avg_comparisons(.x, comparison = "ratio", wts = .y$nonresp_weights, variables = list(loneliness_2 = c(0,1)))), # 1 vs 0
+                           ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_2 = c(0,1)))), # 1 vs 0
          avg_comp_te_t2 = map(.x = t2_model, .y = data,
-                           ~ avg_comparisons(.x, comparison = "ratio", wts = .y$nonresp_weights, variables = list(loneliness_3 = c(0,1)))), # 1 vs 0
+                           ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_3 = c(0,1)))), # 1 vs 0
          avg_comp_te_t3 = map(.x = t3_model, .y = data,
-                           ~ avg_comparisons(.x, comparison = "ratio", wts = .y$nonresp_weights, variables = list(loneliness_4 = c(0,1)))), # 1 vs 0
+                           ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_4 = c(0,1)))), # 1 vs 0
          avg_comp_cde_t3 = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b2/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  # 0,0,1 vs 0,0,0
+                             ~ hypotheses(.x, hypothesis =  "b2/b1 = 0", wts = .y$nonresp_weights)),  # 0,0,1 vs 0,0,0
          avg_comp_cde_t2 = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b3/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  # 0,1,0 vs 0,0,0
+                             ~ hypotheses(.x, hypothesis =  "b3/b1 = 0", wts = .y$nonresp_weights)),  # 0,1,0 vs 0,0,0
          avg_comp_cde_t1 = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b5/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)))  # 1,0,0 vs 0,0,0
+                             ~ hypotheses(.x, hypothesis =  "b5/b1 = 0", wts = .y$nonresp_weights)))  # 1,0,0 vs 0,0,0
 
 nonadj_results_chronic <- select(nonadj_models_chronic, starts_with("avg_comp")) %>% 
   pivot_longer(cols = avg_comp_all:avg_comp_cde_t1, names_to = "effect", values_to = "contrasts") %>% 
@@ -146,6 +146,7 @@ nonadj_results_chronic <- select(nonadj_models_chronic, starts_with("avg_comp"))
   mutate(contrasts = map(.x = data, 
                          ~ summary(mice::pool(.x$contrasts), conf.int = TRUE))) %>% # pooling according to Rubin's rules
   select(contrasts) %>% unnest() %>% 
+  mutate(across(c(estimate, `2.5 %`, `97.5 %`), exp)) %>%
   select(measure, outcome, estimate, `2.5 %`, `97.5 %`)
 write.csv(nonadj_results_chronic, "raw_nonadj_results_chronic")
   
@@ -286,7 +287,7 @@ MSM_chronic_models <- unnest(weighted_dataset, data) %>%
                                             data = .x, weightit = .y, weights = .x$nonresp_weights)),
          avg_predictions = map(.x = longi_model, .y = data,
                                ~ avg_predictions(.x, 
-                                                 type = "risk",
+                                                 type = "lp", # log-HR
                                                  vcov = "HC0", 
                                                  variables = list(loneliness_2 = c(0,1), loneliness_3 = c(0,1), loneliness_4 = c(0,1)), 
                                                  by = c("loneliness_2", "loneliness_3","loneliness_4"))),
@@ -303,19 +304,19 @@ MSM_chronic_models <- unnest(weighted_dataset, data) %>%
                                           vcov = "HC0",
                                           data = .x, weightit = .y, weights = .x$nonresp_weights)),
          avg_comp_all = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b8/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),
+                             ~ hypotheses(.x, hypothesis =  "b8-b1 = 0", wts = .y$nonresp_weights)),
          avg_comp_te_t1 = map(.x = t1_model, .y = data,
-                           ~ avg_comparisons(.x, comparison = "ratio", wts = .y$nonresp_weights, variables = list(loneliness_2 = c(0,1)))),
+                           ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_2 = c(0,1)))),
          avg_comp_te_t2 = map(.x = t2_model, .y = data,
-                           ~ avg_comparisons(.x, comparison = "ratio", wts = .y$nonresp_weights, variables = list(loneliness_3 = c(0,1)))),
+                           ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_3 = c(0,1)))),
          avg_comp_te_t3 = map(.x = t3_model, .y = data,
-                           ~ avg_comparisons(.x, comparison = "ratio", wts = .y$nonresp_weights, variables = list(loneliness_4 = c(0,1)))),
+                           ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_4 = c(0,1)))),
          avg_comp_cde_t3 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b2/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                            ~ hypotheses(.x, hypothesis =  "b2-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_cde_t2 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b3/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)),  
+                            ~ hypotheses(.x, hypothesis =  "b3-b1 = 0", wts = .y$nonresp_weights)),  
          avg_comp_cde_t1 = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b5/b1 = 0", type = "risk", comparison = "ratio", wts = .y$nonresp_weights)))
+                            ~ hypotheses(.x, hypothesis =  "b5-b1 = 0", wts = .y$nonresp_weights)))
 
 MSM_chronic_results <- select(MSM_chronic_models, starts_with("avg_comp")) %>% 
   pivot_longer(cols = avg_comp_all:avg_comp_cde_t1, names_to = "effect", values_to = "contrasts") %>% 
@@ -324,6 +325,7 @@ MSM_chronic_results <- select(MSM_chronic_models, starts_with("avg_comp")) %>%
   mutate(contrasts = map(.x = data, 
                          ~ summary(mice::pool(.x$contrasts), conf.int = TRUE))) %>% # pooling according to Rubin's rules
   select(contrasts) %>% unnest() %>% 
+  mutate(across(c(estimate, `2.5 %`, `97.5 %`), exp)) %>%
   select(measure, outcome, estimate, `2.5 %`, `97.5 %`)
 write.csv(MSM_chronic_results, "raw_MSM_chronic_results")
 
@@ -427,6 +429,7 @@ plot_combined_chronic <- combined_results_chronic %>%
   theme_minimal() +
   geom_vline(xintercept = 1, linetype = "dashed") +
   guides(color = guide_legend(reverse = TRUE)) +
+  scale_x_continuous(trans = "log", breaks = c((0.5, 1, 2))) +
   theme(strip.text = element_text(face = "bold", size = 14, family = "Times"),
         axis.text.y = element_text(size = 14, family = "Times", color = "black"),
         legend.text = element_text(size = 14, family = "Times", color = "black"),
