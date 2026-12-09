@@ -125,7 +125,7 @@ nonadj_models_chronic <- NorPD_UiN_analysis_imp %>%
          t3_model = map(.x = data,
                         ~ coxph(Surv(time, event) ~ loneliness_4, robust = T, data = .x, weights = .x$nonresp_weights)), 
          avg_comp_all = map2(.x = avg_predictions, .y = data,
-                            ~ hypotheses(.x, hypothesis =  "b8/b1 = 0", wts = .y$nonresp_weights)),  # 1,1,1 vs 0,0,0
+                            ~ hypotheses(.x, hypothesis =  "b8-b1 = 0", wts = .y$nonresp_weights)),  # 1,1,1 vs 0,0,0
          avg_comp_te_t1 = map(.x = t1_model, .y = data,
                            ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_2 = c(0,1)))), # 1 vs 0
          avg_comp_te_t2 = map(.x = t2_model, .y = data,
@@ -133,11 +133,11 @@ nonadj_models_chronic <- NorPD_UiN_analysis_imp %>%
          avg_comp_te_t3 = map(.x = t3_model, .y = data,
                            ~ avg_comparisons(.x, type = "lp", wts = .y$nonresp_weights, variables = list(loneliness_4 = c(0,1)))), # 1 vs 0
          avg_comp_cde_t3 = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b2/b1 = 0", wts = .y$nonresp_weights)),  # 0,0,1 vs 0,0,0
+                             ~ hypotheses(.x, hypothesis =  "b2-b1 = 0", wts = .y$nonresp_weights)),  # 0,0,1 vs 0,0,0
          avg_comp_cde_t2 = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b3/b1 = 0", wts = .y$nonresp_weights)),  # 0,1,0 vs 0,0,0
+                             ~ hypotheses(.x, hypothesis =  "b3-b1 = 0", wts = .y$nonresp_weights)),  # 0,1,0 vs 0,0,0
          avg_comp_cde_t1 = map2(.x = avg_predictions, .y = data,
-                             ~ hypotheses(.x, hypothesis =  "b5/b1 = 0", wts = .y$nonresp_weights)))  # 1,0,0 vs 0,0,0
+                             ~ hypotheses(.x, hypothesis =  "b5-b1 = 0", wts = .y$nonresp_weights)))  # 1,0,0 vs 0,0,0
 
 nonadj_results_chronic <- select(nonadj_models_chronic, starts_with("avg_comp")) %>% 
   pivot_longer(cols = avg_comp_all:avg_comp_cde_t1, names_to = "effect", values_to = "contrasts") %>% 
